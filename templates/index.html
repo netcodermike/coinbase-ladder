@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>Crypto Ladder · Preview and place</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/react/react-app.css">
+  <script src="/static/app.js" defer></script>
+  <script type="module" src="/static/react/react-app.js"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark">L</span> Crypto Ladder <span class="muted">/ Coinbase Advanced</span></div><div class="header-actions"><label class="theme-control">Theme<select id="theme"><option value="dark" selected>Dark</option><option value="light">Light</option></select></label><span class="badge" id="connection-badge">CONFIRMATION REQUIRED</span></div></header>
+<main>
+  <section class="intro"><p class="eyebrow">01 / BUILD YOUR LADDER</p><h1>One allocation. Every level.</h1><p id="intro-description">Turn price levels and percentages into a precise limit-buy plan.</p></section>
+  <section class="panel immediate-panel">
+    <label class="confirm-check immediate-toggle"><input type="checkbox" id="immediate-mode"> <span><strong>Immediate mode</strong> — skip the on-screen review and typed confirmation after internal validation.</span></label>
+    <p class="live-warning" id="immediate-warning" hidden><strong>Immediate mode is armed.</strong> Clicking a workflow button can submit a live order or arm a future local trigger without another approval. Product rules, applicable Coinbase previews, permissions, and balances are still checked.</p>
+  </section>
+  <details class="panel connection" id="connection-panel">
+    <summary>Coinbase connection <span id="connection-label">· checking saved key…</span></summary>
+    <p class="hint">Create a dedicated key in <a href="https://portal.cdp.coinbase.com/api-keys/secret" target="_blank" rel="noopener noreferrer">Coinbase Developer Platform → Secret API Keys</a>. Choose ECDSA (ES256), your funded portfolio, View and Trade permissions, and leave Transfer disabled. Keys are saved in Windows Credential Manager for your Windows user.</p>
+    <form id="connection-form" autocomplete="off">
+      <div class="pair"><label>API key name / ID<input type="password" id="key-name" autocomplete="off" spellcheck="false" required maxlength="250"></label><label>Private key · ECDSA PEM<input type="password" id="private-key" autocomplete="new-password" spellcheck="false" required maxlength="2000"></label></div>
+      <p class="hint">Paste the full private key including BEGIN / END lines, or import the downloaded Coinbase JSON file. The fields clear after saving. Don’t paste keys into chat.</p>
+      <div class="connection-actions"><button class="primary" type="submit" id="connect">Save &amp; test connection</button><button class="secondary" type="button" id="import-key">Import key JSON</button><button class="secondary" type="button" id="test-connection" disabled>Test saved key</button><button class="secondary" type="button" id="forget-key" disabled>Forget saved key</button></div>
+      <input type="file" id="key-file" accept=".json" hidden>
+    </form>
+    <p id="connection-message" role="status" aria-live="polite" class="hint">Saving tests the key against Coinbase before storing it. Forgetting removes this app’s saved copy; it does not revoke the key at Coinbase.</p>
+  </details>
+  <div id="react-trade-root"></div>
+  <details class="panel liquidation" id="liquidation-panel">
+    <summary>Emergency exit <span>· sell all available crypto at market</span></summary>
+    <p class="live-warning"><strong>High-risk action.</strong> Market orders can fill below the displayed estimate during fast moves. Cash, stablecoins, unsupported assets, dust, and crypto reserved by open orders are excluded.</p>
+    <label class="liquidation-minimum">Minimum estimated sale value · USD/USDC<input type="number" id="liquidation-minimum" value="10" min="0" step="0.01" inputmode="decimal" required></label>
+    <p class="hint">Crypto estimated below this value is skipped. Set it to 0 to rely only on Coinbase market minimums.</p>
+    <button type="button" id="liquidation-preview" class="danger-secondary" disabled>Preview selling all available crypto</button>
+    <p id="liquidation-status" role="status" aria-live="polite" class="hint">Connect Coinbase to scan and preview balances. This button does not sell anything.</p>
+    <div id="liquidation-review" hidden>
+      <div class="table-scroll"><table><thead><tr><th>Asset</th><th>Market</th><th>Quantity</th><th>Estimated total</th><th>Estimated fee</th></tr></thead><tbody id="liquidation-rows"></tbody></table></div>
+      <div id="liquidation-skipped" class="hint"></div>
+      <label class="confirm-check"><input type="checkbox" id="liquidation-understanding"> I reviewed every asset and understand market prices can move before or during execution.</label>
+      <label>Type this exact phrase to confirm:<code id="liquidation-phrase"></code><input id="liquidation-input" autocomplete="off" spellcheck="false"></label>
+      <button type="button" id="liquidation-place" class="danger-button" disabled>Sell all previewed crypto at market</button>
+    </div>
+    <div id="liquidation-results" hidden>
+      <h2>Market-sale results</h2>
+      <div class="table-scroll"><table><thead><tr><th>Asset</th><th>Market</th><th>Status</th><th>Coinbase order ID</th><th>Details</th></tr></thead><tbody id="liquidation-result-rows"></tbody></table></div>
+    </div>
+  </details>
+  <div class="workspace">
+  <section class="panel inputs">
+    <h2>Your plan</h2><p class="hint" id="plan-kind">Buy orders · Good until canceled · Post-only intent</p>
+    <form id="ladder-form">
+      <fieldset class="side-picker"><legend>Order side</legend><label><input type="radio" name="side" id="side-buy" value="BUY" checked> Buy</label><label><input type="radio" name="side" id="side-sell" value="SELL"> Sell</label></fieldset>
+      <label>Crypto<input id="asset" list="asset-options" value="BTC" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BTC" required><datalist id="asset-options"><option value="BTC" label="BTC - Bitcoin"></option><option value="SUI" label="SUI - SUI"></option><option value="ZEC" label="ZEC - Zcash"></option><option value="UNI" label="UNI - Uniswap"></option></datalist></label>
+      <div class="pair"><label><span id="funding-label">Pay with</span><select id="funding"><option value="USD">USD</option><option value="USDC" selected>USDC</option></select></label><label><span id="budget-label">Total ladder allocation</span><input id="budget" name="budget" value="1000" inputmode="decimal" required></label></div>
+      <input type="hidden" id="product" name="product" value="BTC-USDC">
+      <p class="hint" id="funding-note">API product: BTC-USDC. Budget and prices are in USDC. Fees are additional.</p>
+      <label class="cancel-option"><input type="checkbox" id="cancel-existing"> <span id="cancel-label">Before live placement, cancel all active BUY orders for this crypto on its USD and USDC spot books.</span></label>
+      <p class="hint" id="cancel-note">Optional and destructive. Existing SELL orders are never selected. Coinbase is queried again at execution; the new ladder will not start unless cancellation is confirmed.</p>
+      <button type="button" class="text-button" id="refresh-markets">Refresh top 10</button>
+      <p class="hint" id="market-status" role="status">Loading Coinbase’s top 10 by 24-hour trading volume, plus your screenshot coins…</p>
+      <div class="input-heading"><label for="ladder">Price, percent</label><div><button type="button" id="import" class="text-button">Import CSV</button></div></div>
+      <input type="file" id="file" accept=".csv,.txt,.tsv" hidden>
+      <textarea id="ladder" name="ladder" rows="16" spellcheck="false" required></textarea>
+      <p class="hint">CSV or spreadsheet columns. Percentages must total exactly 100%.</p>
+      <button type="submit" id="calculate" class="primary">Calculate ladder <span>→</span></button>
+      <button type="button" id="coinbase-preview" class="secondary preview-button" disabled>Preview entire ladder with Coinbase</button>
+      <p class="hint" id="preview-note">The app checks every row, estimated fees, Trade permission, and available quote balance. Previewing does not place orders.</p>
+    </form>
+  </section>
+  <section class="panel results">
+    <div class="result-heading"><div><p class="eyebrow">02 / REVIEW</p><h2>Local calculation</h2></div><button id="export" class="secondary" disabled>Export CSV</button></div>
+    <div id="message" role="status" aria-live="polite">Ready. Enter or import BTC price levels.</div>
+    <div id="empty"><div class="empty-icon">≋</div><h3>Your ladder will appear here</h3><p>Prices and quantities round down to the selected increments. Unallocated funds remain visible.</p></div>
+    <div id="result" hidden>
+      <div class="metrics"><div><span>Order value · <b id="quote"></b></span><strong id="total"></strong></div><div><span>Unallocated · excludes fees</span><strong id="remaining"></strong></div><div><span id="level-label">Limit-buy levels</span><strong id="count"></strong></div></div>
+      <p id="rules-description" class="hint"></p>
+      <div class="table-scroll"><table><thead><tr><th>#</th><th>Weight %</th><th>Input price</th><th>Limit price</th><th>Quantity</th><th>Order value</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="hint">Order values exclude fees. A local calculation does not check balances, account eligibility, or whether a post-only order would cross the market.</p>
+      <details><summary>Product increments and size limits</summary><pre id="rules-detail"></pre></details>
+    </div>
+    <section id="coinbase-results" hidden>
+      <h2>Coinbase order previews</h2>
+      <p id="preview-progress" role="status" aria-live="polite" class="hint"></p>
+      <div class="table-scroll"><table><thead><tr><th>Level</th><th>Result</th><th>Estimated fee</th><th>Details</th></tr></thead><tbody id="preview-rows"></tbody></table></div>
+      <p id="preview-summary" class="hint"></p>
+    </section>
+    <section id="placement-confirmation" class="placement" hidden>
+      <p class="eyebrow">03 / FINAL CONFIRMATION</p>
+      <h2>Place the complete ladder</h2>
+      <div class="live-warning"><strong>This places real orders using real funds.</strong><br><span id="placement-summary"></span></div>
+      <p class="hint"><span id="confirmation-side-copy">One confirmation submits the previewed rows as individual Post-only, Good ’Til Cancelled limit BUY orders.</span> Submission is sequential, not atomic: if a later row fails, earlier orders remain live. A network-uncertain result stops immediately and must be checked on Coinbase before any retry.</p>
+      <label class="confirm-check"><input type="checkbox" id="confirm-understanding"> I reviewed every price and quantity and understand these orders can fill.</label>
+      <label>Type this exact phrase to confirm:<code id="confirmation-phrase"></code><input id="confirmation-input" autocomplete="off" spellcheck="false"></label>
+      <button type="button" id="place-orders" class="danger-button" disabled>Place complete ladder</button>
+    </section>
+    <section id="placement-results" hidden>
+      <h2>Live order results</h2>
+      <p id="placement-status" role="status" aria-live="assertive"></p>
+      <p id="cancellation-result" class="hint"></p>
+      <div class="table-scroll"><table><thead><tr><th>Level</th><th>Status</th><th>Coinbase order ID</th><th>Details</th></tr></thead><tbody id="placement-rows"></tbody></table></div>
+    </section>
+    <div class="next"><span class="step">SAFETY</span><p><strong>Preview, confirm once, then verify on Coinbase</strong><br>Open orders reserve funds and remain active until filled or cancelled. This app does not automatically cancel, replace, or retry orders.</p></div>
+  </section>
+  </div>
+  <footer>Runs on your PC at 127.0.0.1 · Credentials stay in Windows Credential Manager · Live placement requires a complete preview and typed confirmation</footer>
+</main>
+</body></html>

@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*api_key*.json
+coinbase-key*.json
+cdp_api_key*.json
+*.pem
+*.key
+order-journal.jsonl
+instance/
+frontend/node_modules/
+.tmp-tests/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
+# Local market-research scratch files are not part of the application release.
+drafts.py
+research_zec.py
