@@ -18,6 +18,8 @@ def build_catalog(products):
     assets = {}
     volumes = {}
     for p in products:
+        if not isinstance(p, dict) or not isinstance(p.get('base_currency_id'), str):
+            continue
         base, quote = p.get('base_currency_id', ''), p.get('quote_currency_id')
         if (not re.fullmatch(r'[A-Z0-9]{1,16}', base) or quote not in ('USD', 'USDC')
                 or base in ('USD', 'USDC') or p.get('product_type') != 'SPOT'
@@ -42,6 +44,7 @@ def build_catalog(products):
         item = assets.get(symbol, dict(symbol=symbol, name=symbol, pairs={}))
         item.update(rank=top.index(symbol)+1 if symbol in top else None,
                     favorite=symbol in FAVORITES)
+        item['quote_volume_24h'] = str(volumes[symbol]) if symbol in volumes else None
         items.append(item)
     return dict(assets=items, as_of=datetime.now(timezone.utc).isoformat(),
                 ranking='Coinbase USD/USDC spot markets by 24h quote volume; aliases counted once')

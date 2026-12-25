@@ -197,3 +197,7 @@ Useful Coinbase references:
 ---
 
 Built as a local-first trading tool and a portfolio project demonstrating full-stack engineering, API integration, concurrency, secure credential handling, defensive validation, and testable financial workflows.
+
+## Market ranking details
+
+GET /api/markets now includes quote_volume_24h per asset as a decimal string or null. It uses the largest eligible USD or USDC quote volume, counting aliases once.

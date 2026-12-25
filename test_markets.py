@@ -26,6 +26,15 @@ class MarketTests(unittest.TestCase):
         self.assertNotIn('USD', hype['pairs'])
         self.assertEqual(hype['pairs']['USDC']['product'], 'HYPE-USDC')
 
+    def test_market_volume(self):
+        client = app.test_client()
+        data = build_catalog([None, {'base_currency_id': None}, product('AAA', volume='100.51'),
+                              product('AAA', 'USDC', '150.23')])
+        with patch('app.get_catalog', return_value=data):
+            assets = client.get('/api/markets').get_json()['assets']
+        self.assertEqual(assets[0]['quote_volume_24h'], '150.23')
+        self.assertIsNone(assets[1]['quote_volume_24h'])
+
     def test_alias_volume_not_summed(self):
         catalog = build_catalog([product('AAA', volume='100'), product('AAA', 'USDC', '100'), product('BBB', volume='150')])
         self.assertEqual(catalog['assets'][0]['symbol'], 'BBB')
